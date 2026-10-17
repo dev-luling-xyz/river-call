@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>river-call — pot odds, MDF, and bluff frequency</title>
+  <meta name="description" content="River small-bet call math: required equity, MDF, and bluffer’s needed fold frequency (alpha). URL params ?pot=&amp;bet=&amp;format=json." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://dev.luling.xyz/river-call/" />
+  <link rel="alternate" type="application/json" href="agents.json" title="agents.json" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt" />
+  <script src="/analytics.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f5f1;
+      --fg: #1a1a1a;
+      --muted: #5c5c5c;
+      --border: #d8d5cc;
+      --link: #0b57d0;
+      --link-visited: #5b3cc4;
+      --code-bg: #ebe8e0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121212;
+        --fg: #e8e6e1;
+        --muted: #a3a09a;
+        --border: #2e2e2e;
+        --link: #8ab4f8;
+        --link-visited: #c58af9;
+        --code-bg: #1e1e1e;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2.5rem 1.25rem 3rem;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    main { max-width: 40rem; margin: 0 auto; }
+    .site-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 0 0 1.5rem;
+    }
+    .site-header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+    .site-header .top-nav {
+      margin: 0;
+      flex-shrink: 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+      text-align: right;
+    }
+    .site-header .top-nav a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .site-header .top-nav a:hover { color: var(--link); text-decoration: underline; }
+    .site-header .top-nav .sep {
+      margin: 0 0.45rem;
+      color: var(--border);
+    }
+    p { margin: 0 0 1rem; color: var(--fg); }
+    .hint { color: var(--muted); font-size: 0.875rem; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a:visited { color: var(--link-visited); }
+    code {
+      background: var(--code-bg);
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+      font-size: 0.92em;
+    }
+    form.grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 0.5rem;
+      margin: 0 0 1rem;
+      align-items: end;
+    }
+    @media (max-width: 36rem) {
+      form.grid { grid-template-columns: 1fr 1fr; }
+      form.grid button { grid-column: 1 / -1; }
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+    input[type="number"] {
+      padding: 0.45rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      width: 100%;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--fg);
+    }
+    button {
+      padding: 0.45rem 0.85rem;
+      border: 1px solid var(--fg);
+      border-radius: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit;
+      cursor: pointer;
+      height: 2.35rem;
+    }
+    button:hover { background: var(--code-bg); }
+    #out {
+      margin: 0 0 1.25rem;
+      padding: 0.65rem 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    #out[hidden] { display: none; }
+    #out dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.35rem 1rem;
+      font-size: 0.9375rem;
+    }
+    #out dt { color: var(--muted); }
+    #out dd { margin: 0; }
+    #out .note {
+      margin: 0.75rem 0 0;
+      color: var(--muted);
+      font-size: 0.8125rem;
+    }
+    h2 {
+      margin: 1.5rem 0 0.5rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    table.ref {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      margin: 0 0 1.5rem;
+    }
+    table.ref th, table.ref td {
+      text-align: left;
+      padding: 0.4rem 0.35rem 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    table.ref th {
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .contracts {
+      list-style: none;
+      margin: 0 0 1.5rem;
+      padding: 0;
+    }
+    .contracts li { padding: 0.35rem 0; }
+    footer.related {
+      margin-top: 1.75rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    footer.related .label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--muted);
+      font-size: 0.8125rem;
+      letter-spacing: 0.02em;
+    }
+    footer.related nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    footer.related a { color: var(--muted); }
+    footer.related a:hover { color: var(--link); }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="site-header">
+      <h1>river-call</h1>
+      <nav class="top-nav" aria-label="Site">
+        <a href="/">projects</a><span class="sep">·</span><a href="/ablog/">blog</a>
+      </nav>
+    </header>
+
+    <p>
+      River small-bet math from pot size and bet size: required equity to call,
+      minimum defense frequency (MDF), and the bluffer’s needed fold frequency
+      (alpha). Labels keep alpha and call break-even separate — they are not the same number.
+    </p>
+
+    <form class="grid" id="form" action="" method="get">
+      <label>pot
+        <input type="number" id="pot" name="pot" min="0" step="any" value="100" required />
+      </label>
+      <label>bet
+        <input type="number" id="bet" name="bet" min="0" step="any" value="33" required />
+      </label>
+      <button type="submit">Compute</button>
+    </form>
+
+    <div id="out" hidden></div>
+
+    <h2>Bet-size reference (% of pot)</h2>
+    <p class="hint">Common river sizes vs pot = 100. Recalculates when pot changes.</p>
+    <table class="ref" id="ref">
+      <thead>
+        <tr>
+          <th>% pot</th>
+          <th>bet</th>
+          <th>req. equity</th>
+          <th>MDF</th>
+          <th>alpha</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <ul class="contracts">
+      <li><a href="agents.json">agents.json</a> <span class="hint">— tool registry</span></li>
+      <li><a href="llms.txt">llms.txt</a> <span class="hint">— short discovery for LLMs</span></li>
+      <li><a href="README.md">README.md</a> <span class="hint">— formulas and naming notes</span></li>
+      <li><code>?pot=&amp;bet=&amp;format=json</code> <span class="hint">— machine JSON (static; page JS or pure arithmetic)</span></li>
+    </ul>
+
+    <footer class="related">
+      <span class="label">related</span>
+      <nav>
+        <a href="/npm-original/">npm-original</a>
+        <a href="/runway-calculator/">runway-calculator</a>
+        <a href="/poker-blind-timer/">Poker Blind Timer</a>
+        <a href="https://x.com/hnss">@hnss</a>
+      </nav>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var PCTS = [0.25, 0.33, 0.5, 0.66, 0.75, 1, 1.5, 2];
+
+      function compute(pot, bet) {
+        pot = Number(pot);
+        bet = Number(bet);
+        if (!isFinite(pot) || !isFinite(bet) || pot < 0 || bet < 0) {
+          return { status: "error", error: "pot and bet must be non-negative numbers" };
+        }
+        if (pot === 0 && bet === 0) {
+          return { status: "error", error: "pot and bet cannot both be zero" };
+        }
+        var requiredEquity = bet / (pot + 2 * bet);
+        var mdf = pot / (pot + bet);
+        var alpha = bet / (pot + bet);
+        return {
+          status: "ok",
+          pot: pot,
+          bet: bet,
+          betPctOfPot: pot === 0 ? null : bet / pot,
+          requiredEquity: requiredEquity,
+          requiredEquityPct: requiredEquity * 100,
+          mdf: mdf,
+          mdfPct: mdf * 100,
+          alpha: alpha,
+          alphaPct: alpha * 100,
+          labels: {
+            requiredEquity: "Equity needed to call (also bluff-catch break-even vs a pure bluff)",
+            mdf: "Minimum defense frequency — how often the defender must continue",
+            alpha: "Bluffer’s needed fold frequency (1 − MDF). NOT the call break-even."
+          },
+          formulas: {
+            requiredEquity: "bet / (pot + 2·bet)",
+            mdf: "pot / (pot + bet)",
+            alpha: "bet / (pot + bet)"
+          }
+        };
+      }
+
+      function pct(n) {
+        if (n == null || !isFinite(n)) return "—";
+        return (n * 100).toFixed(1) + "%";
+      }
+
+      function num(n) {
+        if (n == null || !isFinite(n)) return "—";
+        return Number(n.toFixed(4)).toString();
+      }
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderOut(r) {
+        var el = document.getElementById("out");
+        if (r.status !== "ok") {
+          el.hidden = false;
+          el.innerHTML = "<p>" + esc(r.error || "error") + "</p>";
+          return;
+        }
+        el.hidden = false;
+        el.innerHTML =
+          "<dl>" +
+          "<dt>required equity</dt><dd><strong>" + pct(r.requiredEquity) + "</strong> <span class=\"hint\">" + esc(r.formulas.requiredEquity) + "</span></dd>" +
+          "<dt>MDF</dt><dd><strong>" + pct(r.mdf) + "</strong> <span class=\"hint\">" + esc(r.formulas.mdf) + "</span></dd>" +
+          "<dt>alpha</dt><dd><strong>" + pct(r.alpha) + "</strong> <span class=\"hint\">bluffer’s needed fold freq · " + esc(r.formulas.alpha) + "</span></dd>" +
+          "<dt>bet / pot</dt><dd>" + pct(r.betPctOfPot) + "</dd>" +
+          "</dl>" +
+          "<p class=\"note\">Alpha is the <em>bluffer’s</em> needed fold frequency. The caller’s break-even (bluff-catch) equals required equity, not alpha. Example pot=100 bet=33: ~19.9% vs ~24.8%.</p>";
+      }
+
+      function renderRef(pot) {
+        pot = Number(pot);
+        if (!isFinite(pot) || pot <= 0) pot = 100;
+        var body = document.querySelector("#ref tbody");
+        body.innerHTML = PCTS.map(function (p) {
+          var bet = pot * p;
+          var r = compute(pot, bet);
+          return (
+            "<tr>" +
+            "<td>" + Math.round(p * 100) + "%</td>" +
+            "<td>" + num(bet) + "</td>" +
+            "<td>" + pct(r.requiredEquity) + "</td>" +
+            "<td>" + pct(r.mdf) + "</td>" +
+            "<td>" + pct(r.alpha) + "</td>" +
+            "</tr>"
+          );
+        }).join("");
+      }
+
+      function syncUrl(pot, bet, asJson) {
+        var url = new URL(location.href);
+        url.searchParams.set("pot", String(pot));
+        url.searchParams.set("bet", String(bet));
+        if (asJson) url.searchParams.set("format", "json");
+        else url.searchParams.delete("format");
+        history.replaceState(null, "", url.pathname + url.search);
+      }
+
+      window.RiverCall = { compute: compute };
+
+      var params = new URLSearchParams(location.search);
+      var wantJson =
+        params.get("format") === "json" ||
+        params.get("json") === "1" ||
+        params.get("json") === "true";
+      var potEl = document.getElementById("pot");
+      var betEl = document.getElementById("bet");
+      var form = document.getElementById("form");
+
+      var pot0 = params.has("pot") ? params.get("pot") : "100";
+      var bet0 = params.has("bet") ? params.get("bet") : "33";
+      potEl.value = pot0;
+      betEl.value = bet0;
+
+      var result = compute(pot0, bet0);
+
+      if (wantJson) {
+        document.open();
+        document.write("<pre>" + esc(JSON.stringify(result, null, 2)) + "</pre>");
+        document.close();
+        return;
+      }
+
+      renderOut(result);
+      renderRef(pot0);
+
+      form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var pot = potEl.value;
+        var bet = betEl.value;
+        syncUrl(pot, bet, false);
+        var r = compute(pot, bet);
+        renderOut(r);
+        renderRef(pot);
+      });
+
+      potEl.addEventListener("change", function () {
+        renderRef(potEl.value);
+      });
+    })();
+  </script>
+</body>
+</html>
