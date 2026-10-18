@@ -9,11 +9,10 @@
       "name": "compute",
       "description": "Compute required equity, MDF, and alpha from pot and bet.",
       "method": "GET",
-      "url": "https://dev.luling.xyz/river-call/?pot={pot}&bet={bet}&format=json",
+      "url": "https://dactyli.luling.xyz/river-call/?pot={pot}&bet={bet}",
       "parameters": {
         "pot": { "type": "number", "required": true, "description": "Pot size before the bet" },
-        "bet": { "type": "number", "required": true, "description": "Bet size facing the caller" },
-        "format": { "type": "string", "enum": ["json"], "description": "Return machine JSON" }
+        "bet": { "type": "number", "required": true, "description": "Bet size facing the caller" }
       },
       "response": {
         "status": "ok | error",
@@ -30,6 +29,6 @@
     "requiredEquity = bet / (pot + 2·bet) — also the bluff-catch break-even vs a pure bluff",
     "mdf = pot / (pot + bet)",
     "alpha = bet / (pot + bet) = 1 − MDF — bluffer’s needed fold frequency only",
-    "Static page: format=json is rendered by page JS; arithmetic is deterministic and trivial to reimplement."
+    "JSON is served server-side by the dactyli gateway; the human page at dev.luling.xyz is unchanged."
   ]
 }

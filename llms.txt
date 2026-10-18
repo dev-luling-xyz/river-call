@@ -3,7 +3,7 @@
 > River pot odds + MDF + alpha (bluffer’s needed fold frequency)
 
 Homepage: https://dev.luling.xyz/river-call/
-JSON: https://dev.luling.xyz/river-call/?pot=100&bet=33&format=json
+JSON: https://dactyli.luling.xyz/river-call/?pot=100&bet=33
 Registry: https://dev.luling.xyz/river-call/agents.json
 
 ## Formulas
