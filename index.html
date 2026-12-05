@@ -212,6 +212,10 @@
       minimum defense frequency (MDF), and the bluffer’s needed fold frequency
       (alpha). Labels keep alpha and call break-even separate — they are not the same number.
     </p>
+    <p class="hint">
+      source: <a href="https://github.com/dev-luling-xyz/river-call">github.com/dev-luling-xyz/river-call</a>
+      <span data-stars-for="dev-luling-xyz/river-call">★ —</span>
+    </p>
 
     <form class="grid" id="form" action="" method="get">
       <label>pot
@@ -244,7 +248,8 @@
       <li><a href="agents.json">agents.json</a> <span class="hint">— tool registry</span></li>
       <li><a href="llms.txt">llms.txt</a> <span class="hint">— short discovery for LLMs</span></li>
       <li><a href="README.md">README.md</a> <span class="hint">— formulas and naming notes</span></li>
-      <li><code>?pot=&amp;bet=&amp;format=json</code> <span class="hint">— machine JSON (static; page JS or pure arithmetic)</span></li>
+      <li><a href="/api/river-call?pot=100&amp;bet=33">/api/river-call</a> <span class="hint">— same-origin JSON (Worker)</span></li>
+      <li><code>?pot=&amp;bet=&amp;format=json</code> <span class="hint">— browser-rendered JSON, same math</span></li>
     </ul>
 
     <footer class="related">
@@ -259,45 +264,11 @@
     </footer>
   </main>
 
+  <script src="./compute.js"></script>
   <script>
     (function () {
+      var compute = window.RiverCall.compute;
       var PCTS = [0.25, 0.33, 0.5, 0.66, 0.75, 1, 1.5, 2];
-
-      function compute(pot, bet) {
-        pot = Number(pot);
-        bet = Number(bet);
-        if (!isFinite(pot) || !isFinite(bet) || pot < 0 || bet < 0) {
-          return { status: "error", error: "pot and bet must be non-negative numbers" };
-        }
-        if (pot === 0 && bet === 0) {
-          return { status: "error", error: "pot and bet cannot both be zero" };
-        }
-        var requiredEquity = bet / (pot + 2 * bet);
-        var mdf = pot / (pot + bet);
-        var alpha = bet / (pot + bet);
-        return {
-          status: "ok",
-          pot: pot,
-          bet: bet,
-          betPctOfPot: pot === 0 ? null : bet / pot,
-          requiredEquity: requiredEquity,
-          requiredEquityPct: requiredEquity * 100,
-          mdf: mdf,
-          mdfPct: mdf * 100,
-          alpha: alpha,
-          alphaPct: alpha * 100,
-          labels: {
-            requiredEquity: "Equity needed to call (also bluff-catch break-even vs a pure bluff)",
-            mdf: "Minimum defense frequency — how often the defender must continue",
-            alpha: "Bluffer’s needed fold frequency (1 − MDF). NOT the call break-even."
-          },
-          formulas: {
-            requiredEquity: "bet / (pot + 2·bet)",
-            mdf: "pot / (pot + bet)",
-            alpha: "bet / (pot + bet)"
-          }
-        };
-      }
 
       function pct(n) {
         if (n == null || !isFinite(n)) return "—";
@@ -363,8 +334,6 @@
         history.replaceState(null, "", url.pathname + url.search);
       }
 
-      window.RiverCall = { compute: compute };
-
       var params = new URLSearchParams(location.search);
       var wantJson =
         params.get("format") === "json" ||
@@ -406,5 +375,6 @@
       });
     })();
   </script>
+  <script src="/stars.js" defer></script>
 </body>
 </html>

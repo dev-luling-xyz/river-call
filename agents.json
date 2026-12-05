@@ -3,13 +3,14 @@
   "name": "river-call",
   "description": "River pot-odds / MDF calculator: required equity to call, minimum defense frequency, and bluffer’s needed fold frequency (alpha). Keeps alpha distinct from call break-even.",
   "homepage": "https://dev.luling.xyz/river-call/",
+  "source": "https://github.com/dev-luling-xyz/river-call",
   "version": "0.1.0",
   "entrypoints": [
     {
       "name": "compute",
       "description": "Compute required equity, MDF, and alpha from pot and bet.",
       "method": "GET",
-      "url": "https://dactyli.luling.xyz/river-call/?pot={pot}&bet={bet}",
+      "url": "https://dev.luling.xyz/api/river-call?pot={pot}&bet={bet}",
       "parameters": {
         "pot": { "type": "number", "required": true, "description": "Pot size before the bet" },
         "bet": { "type": "number", "required": true, "description": "Bet size facing the caller" }
@@ -29,6 +30,6 @@
     "requiredEquity = bet / (pot + 2·bet) — also the bluff-catch break-even vs a pure bluff",
     "mdf = pot / (pot + bet)",
     "alpha = bet / (pot + bet) = 1 − MDF — bluffer’s needed fold frequency only",
-    "JSON is served server-side by the dactyli gateway; the human page at dev.luling.xyz is unchanged."
+    "JSON is served by the same-origin Worker route /api/river-call. The page and the Worker load the same compute module."
   ]
 }

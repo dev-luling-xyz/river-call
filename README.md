@@ -12,6 +12,9 @@ River small-bet call math from **pot** and **bet**:
 
 Example `?pot=100&bet=33`: required equity ≈ 19.9%, MDF ≈ 75.2%, alpha ≈ 24.8%.
 
+- Source: https://github.com/dev-luling-xyz/river-call
+- Registry: [`agents.json`](./agents.json) · [`llms.txt`](./llms.txt)
+
 ## Human UI
 
 Open `/river-call/`. Defaults to pot=100, bet=33. Includes a bet-size % pot reference table.
@@ -19,22 +22,20 @@ Open `/river-call/`. Defaults to pot=100, bet=33. Includes a bet-size % pot refe
 ## Agent / JSON
 
 ```
-GET /river-call/?pot=100&bet=33&format=json
+GET https://dev.luling.xyz/api/river-call?pot=100&bet=33
 ```
 
-Also accepts `json=1`. Static hosting: page JS writes a JSON document. Arithmetic is deterministic — Agents may reimplement the three formulas directly.
-
-Machine contracts: `agents.json`, `llms.txt`.
+The page also keeps `?pot=&bet=&format=json` for a browser-rendered JSON document.
+Both the page and the API load [`compute.js`](./compute.js) — one implementation.
 
 ## Catalog
 
-Listed on Agent home (`AGENT_SLUGS`) and in `projects.json`. Template / sample tool for Agent-mono + URL JSON (not SEO-focused).
+Listed on Agent home and in `projects.json`.
 
-## Local preview
+## Local
 
 ```bash
-cd /workspace/dev.luling.xyz/public
-python3 -m http.server 8765
-# open http://127.0.0.1:8765/river-call/?pot=100&bet=33
-# JSON:  http://127.0.0.1:8765/river-call/?pot=100&bet=33&format=json
+npm run dev   # from the repo root
+# http://localhost:8787/river-call/?pot=100&bet=33
+# http://localhost:8787/api/river-call?pot=100&bet=33
 ```
